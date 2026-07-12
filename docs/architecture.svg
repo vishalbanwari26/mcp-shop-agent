@@ -1,0 +1,68 @@
+<svg viewBox="0 0 820 760" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555" />
+    </marker>
+  </defs>
+
+  <rect width="820" height="760" fill="#ffffff" />
+
+  <!-- Browser -->
+  <rect x="150" y="20" width="440" height="64" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.5" />
+  <text x="370" y="46" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">Browser</text>
+  <text x="370" y="66" text-anchor="middle" font-size="12" fill="#475569">chat UI — text streams in, tool calls render as cards</text>
+
+  <line x1="370" y1="84" x2="370" y2="126" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <line x1="370" y1="126" x2="370" y2="84" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="390" y="110" font-size="11.5" fill="#475569">HTTP POST /chat → SSE stream</text>
+
+  <!-- web/app.py -->
+  <rect x="150" y="130" width="440" height="64" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.5" />
+  <text x="370" y="156" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">web/app.py</text>
+  <text x="370" y="176" text-anchor="middle" font-size="12" fill="#475569">FastAPI — streams agent events over Server-Sent Events</text>
+
+  <line x1="370" y1="194" x2="370" y2="236" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="390" y="220" font-size="11.5" fill="#475569">in-process call: agent.chat(message)</text>
+
+  <!-- agent.py -->
+  <rect x="150" y="240" width="440" height="76" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.5" />
+  <text x="370" y="266" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">agent.py — ShopAgent</text>
+  <text x="370" y="286" text-anchor="middle" font-size="12" fill="#475569">tool-use loop: streams model output, calls MCP tools,</text>
+  <text x="370" y="302" text-anchor="middle" font-size="12" fill="#475569">feeds results back until there's a final answer</text>
+
+  <!-- Groq side branch -->
+  <line x1="590" y1="278" x2="672" y2="278" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <line x1="672" y1="278" x2="590" y2="278" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" transform="translate(0,18)" />
+  <text x="600" y="270" font-size="11" fill="#475569">HTTPS</text>
+  <rect x="676" y="248" width="130" height="60" rx="10" fill="#eef2ff" stroke="#4338ca" stroke-width="1.5" />
+  <text x="741" y="274" text-anchor="middle" font-size="13.5" font-weight="600" fill="#312e81">Groq API</text>
+  <text x="741" y="292" text-anchor="middle" font-size="11" fill="#4338ca">openai/gpt-oss-120b</text>
+
+  <line x1="370" y1="316" x2="370" y2="358" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <line x1="370" y1="358" x2="370" y2="316" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="390" y="342" font-size="11.5" fill="#475569">MCP over stdio (JSON-RPC): tools/list, tools/call</text>
+
+  <!-- shop_server.py — integration layer, highlighted -->
+  <rect x="130" y="362" width="480" height="92" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" />
+  <text x="370" y="390" text-anchor="middle" font-size="16" font-weight="700" fill="#1e3a8a">shop_server.py — MCP integration layer</text>
+  <text x="370" y="410" text-anchor="middle" font-size="12" fill="#1e40af">exposes list_products / find_customer_by_email / create_order / ...</text>
+  <text x="370" y="428" text-anchor="middle" font-size="12" font-style="italic" fill="#1e40af">holds SHOP_API_KEY — the agent above never sees it</text>
+
+  <line x1="370" y1="454" x2="370" y2="496" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <line x1="370" y1="496" x2="370" y2="454" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="390" y="480" font-size="11.5" fill="#475569">HTTP + X-Shopify-Access-Token header</text>
+
+  <!-- shopify_mock/api.py -->
+  <rect x="150" y="500" width="440" height="76" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.5" />
+  <text x="370" y="528" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">shopify_mock/api.py</text>
+  <text x="370" y="548" text-anchor="middle" font-size="12" fill="#475569">mock Shopify Admin API — products, customers, orders</text>
+  <text x="370" y="564" text-anchor="middle" font-size="12" fill="#475569">enforces auth + inventory business rules</text>
+
+  <!-- Legend -->
+  <rect x="150" y="610" width="440" height="120" rx="10" fill="#fafafa" stroke="#cbd5e1" stroke-width="1" />
+  <text x="170" y="634" font-size="12.5" font-weight="600" fill="#0f172a">Security boundary</text>
+  <text x="170" y="656" font-size="11.5" fill="#334155">The model only ever sees tool names and JSON</text>
+  <text x="170" y="674" font-size="11.5" fill="#334155">arguments/results — never the backend credential.</text>
+  <text x="170" y="696" font-size="11.5" fill="#334155">Swap the mock backend for a real Shopify/commercetools</text>
+  <text x="170" y="714" font-size="11.5" fill="#334155">API and only shop_server.py needs to change.</text>
+</svg>

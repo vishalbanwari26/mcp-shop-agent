@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Shop Assistant — MCP demo</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-width: 720px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    background: canvas;
+    color: canvastext;
+  }
+  h1 { font-size: 1.1rem; opacity: 0.7; font-weight: 600; }
+  #log { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 5rem; }
+  .msg { padding: 0.6rem 0.9rem; border-radius: 10px; max-width: 85%; white-space: pre-wrap; line-height: 1.4; }
+  .msg.user { align-self: flex-end; background: #2563eb; color: white; }
+  .msg.assistant { align-self: flex-start; background: light-dark(#f1f1f1, #2a2a2a); }
+  .tool-card {
+    align-self: flex-start;
+    max-width: 85%;
+    border: 1px solid light-dark(#ddd, #444);
+    border-radius: 10px;
+    padding: 0.5rem 0.8rem;
+    font-family: ui-monospace, monospace;
+    font-size: 0.82rem;
+    background: light-dark(#fafafa, #1c1c1c);
+  }
+  .tool-card .name { font-weight: 600; }
+  .tool-card .result { margin-top: 0.35rem; white-space: pre-wrap; opacity: 0.85; }
+  .tool-card.error { border-color: #dc2626; }
+  .tool-card.error .result { color: #dc2626; }
+  form { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 0.5rem; padding: 1rem; background: canvas; border-top: 1px solid light-dark(#e5e5e5, #333); }
+  form > div { max-width: 720px; margin: 0 auto; width: 100%; display: flex; gap: 0.5rem; }
+  input { flex: 1; padding: 0.6rem 0.8rem; border-radius: 8px; border: 1px solid light-dark(#ccc, #444); background: canvas; color: canvastext; }
+  button { padding: 0.6rem 1rem; border-radius: 8px; border: none; background: #2563eb; color: white; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+</style>
+</head>
+<body>
+  <h1>Shop Assistant · MCP integration demo</h1>
+  <div id="log"></div>
+  <form id="form">
+    <div>
+      <input id="input" autocomplete="off" placeholder="e.g. Do we have 2 Classic Tees in stock?" />
+      <button id="send" type="submit">Send</button>
+    </div>
+  </form>
+
+<script>
+const log = document.getElementById("log");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const send = document.getElementById("send");
+
+function addMessage(role) {
+  const el = document.createElement("div");
+  el.className = "msg " + role;
+  log.appendChild(el);
+  log.scrollIntoView({ block: "end" });
+  return el;
+}
+
+function addToolCard(name, input) {
+  const el = document.createElement("div");
+  el.className = "tool-card";
+  el.innerHTML = `<div class="name">🔧 ${name}(${JSON.stringify(input)})</div><div class="result">running…</div>`;
+  log.appendChild(el);
+  log.scrollIntoView({ block: "end" });
+  return el;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = "";
+  send.disabled = true;
+
+  addMessage("user").textContent = message;
+  let assistantEl = null;
+  let toolCardEl = null;
+
+  const resp = await fetch("/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop();
+
+    for (const frame of frames) {
+      const line = frame.split("\n").find((l) => l.startsWith("data: "));
+      if (!line) continue;
+      const event = JSON.parse(line.slice("data: ".length));
+
+      if (event.type === "text_delta") {
+        if (!assistantEl) assistantEl = addMessage("assistant");
+        assistantEl.textContent += event.text;
+      } else if (event.type === "tool_call") {
+        toolCardEl = addToolCard(event.name, event.input);
+        assistantEl = null; // next text goes in a fresh bubble
+      } else if (event.type === "tool_result") {
+        if (toolCardEl) {
+          toolCardEl.classList.toggle("error", event.is_error);
+          toolCardEl.querySelector(".result").textContent = event.output;
+        }
+      } else if (event.type === "error") {
+        const el = addMessage("assistant");
+        el.textContent = "⚠️ " + event.message;
+      }
+      log.scrollIntoView({ block: "end" });
+    }
+  }
+
+  send.disabled = false;
+  input.focus();
+});
+</script>
+</body>
+</html>
